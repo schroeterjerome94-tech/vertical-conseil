@@ -8,9 +8,22 @@ import { db } from "./db";
 import * as schema from "./db/schema";
 import { saveDevMail } from "./dev-mailbox";
 
+const siteUrl =
+  process.env.BETTER_AUTH_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://www.vertical-conseil.ch"
+    : "http://localhost:3000");
+
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
-  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: siteUrl,
+  secret:
+    process.env.BETTER_AUTH_SECRET ||
+    "vertical-conseil-infomaniak-auth-secret-change-later",
+  trustedOrigins: [
+    "https://www.vertical-conseil.ch",
+    "https://vertical-conseil.ch",
+    "http://localhost:3000",
+  ],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     schema: {

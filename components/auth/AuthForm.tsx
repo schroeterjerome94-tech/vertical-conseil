@@ -23,7 +23,10 @@ export function LoginForm() {
     });
     setPending(false);
     if (result) {
-      setError(result.message || "Connexion impossible.");
+      setError(
+        result.message?.trim() ||
+          "Identifiants incorrects, ou le compte n’existe pas encore sur le serveur.",
+      );
       return;
     }
     router.replace("/espace");
