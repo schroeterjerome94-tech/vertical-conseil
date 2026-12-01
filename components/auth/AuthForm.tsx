@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { SiteIntro } from "@/components/SiteIntro";
 import { formatUserAddress, isSwissNpa } from "@/lib/user-address";
 
 const fieldClass =
@@ -14,11 +13,6 @@ export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [intro, setIntro] = useState(false);
-  const goEspace = useCallback(() => {
-    router.replace("/espace");
-    router.refresh();
-  }, [router]);
 
   async function onSubmit(formData: FormData) {
     setError("");
@@ -35,13 +29,13 @@ export function LoginForm() {
       );
       return;
     }
-    setIntro(true);
+    sessionStorage.setItem("vc-auth-intro", "1");
+    router.replace("/espace");
+    router.refresh();
   }
 
   return (
-    <>
-      {intro ? <SiteIntro replay onDone={goEspace} /> : null}
-      <form action={onSubmit} className="mt-5 grid gap-3">
+    <form action={onSubmit} className="mt-5 grid gap-3">
       {error ? (
         <p className="text-[14px] font-semibold text-red-600">{error}</p>
       ) : null}
@@ -80,7 +74,6 @@ export function LoginForm() {
         {pending ? "Connexion…" : "Se connecter"}
       </button>
     </form>
-    </>
   );
 }
 

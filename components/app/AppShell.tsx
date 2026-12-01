@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { AuthIntroGate } from "./AuthIntroGate";
 import { SignOutButton } from "./SignOutButton";
 import type { UserRole } from "@/lib/constants";
 
@@ -43,6 +44,7 @@ export function AppShell({
 
   return (
     <div className="min-h-full bg-[#f7f9fc]">
+      <AuthIntroGate />
       <div className="mx-auto flex min-h-full max-w-[1400px]">
         <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col overflow-y-auto border-r border-line bg-white px-5 py-6 print:hidden md:flex">
           <Link href="/espace" className="block px-1">

@@ -17,7 +17,7 @@ export function SignOutButton() {
 
   return (
     <>
-      {intro ? <SiteIntro replay onDone={finish} /> : null}
+      {intro ? <SiteIntro replay hold onDone={finish} /> : null}
       <button
         type="button"
         className="text-left text-[14px] font-semibold text-muted transition hover:text-navy"

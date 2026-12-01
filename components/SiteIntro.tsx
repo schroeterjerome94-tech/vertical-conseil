@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import "./site-intro.css";
 
@@ -8,21 +8,25 @@ const STORAGE_KEY = "vc-intro-played";
 
 export function SiteIntro({
   replay = false,
+  hold = false,
   onDone,
 }: {
   replay?: boolean;
+  hold?: boolean;
   onDone?: () => void;
 } = {}) {
   const [step, setStep] = useState<
     "idle" | "open" | "close" | "ride" | "leave" | "done"
   >("idle");
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const intro = new URLSearchParams(window.location.search).get("intro");
     const force = replay || intro !== null;
     if (reduce) {
-      onDone?.();
+      onDoneRef.current?.();
       setStep("done");
       return;
     }
@@ -40,11 +44,23 @@ export function SiteIntro({
 
     const close = window.setTimeout(() => setStep("close"), 120);
     const ride = window.setTimeout(() => setStep("ride"), 1400);
+
+    if (replay && hold) {
+      const go = window.setTimeout(() => {
+        onDoneRef.current?.();
+      }, 2300);
+      return () => {
+        window.clearTimeout(close);
+        window.clearTimeout(ride);
+        window.clearTimeout(go);
+      };
+    }
+
     const leave = window.setTimeout(() => setStep("leave"), 2300);
     const done = window.setTimeout(() => {
-      if (!force) sessionStorage.setItem(STORAGE_KEY, "1");
+      if (!replay) sessionStorage.setItem(STORAGE_KEY, "1");
       setStep("done");
-      onDone?.();
+      onDoneRef.current?.();
     }, 3200);
 
     return () => {
@@ -53,7 +69,7 @@ export function SiteIntro({
       window.clearTimeout(leave);
       window.clearTimeout(done);
     };
-  }, [replay, onDone]);
+  }, [replay, hold]);
 
   if (step === "done" || step === "idle") return null;
 
