@@ -11,6 +11,8 @@ import {
   getAssignedGeranceContacts,
   getInstallationById,
 } from "@/lib/installations";
+import { auditHasContent, parseAuditRecord } from "@/lib/audit-checklist";
+import { hasSpecification } from "@/lib/dossier";
 import { parseExtraFields } from "@/lib/norms";
 import { requireAdmin } from "@/lib/session";
 
@@ -29,6 +31,15 @@ export default async function AdminInstallationDetailPage({
   ]);
   const photos360 = documents.filter(isPhoto360Item);
   const mediaDocuments = documents.filter((item) => item.kind !== "reception");
+  const extra = parseExtraFields(item.extraFields);
+  const hasAudit = auditHasContent(parseAuditRecord(extra.audit));
+  const hasRepair = Boolean(
+    extra.repair?.date?.trim() || extra.repair?.notes?.trim(),
+  );
+  const hasMaintenance = Boolean(
+    extra.maintenance?.date?.trim() || extra.maintenance?.notes?.trim(),
+  );
+  const hasCahier = hasSpecification(extra);
 
   return (
     <div className="w-full min-w-0 max-w-4xl">
@@ -60,7 +71,31 @@ export default async function AdminInstallationDetailPage({
         />
       </div>
 
-      <InstallationDossierTabs installationId={id} />
+      <InstallationDossierTabs
+        installationId={id}
+        tabs={[
+          {
+            id: "cahier-des-charges",
+            label: "Cahier des charges",
+            mark: hasCahier ? { type: "count", value: 1 } : undefined,
+          },
+          {
+            id: "audit",
+            label: "Audit",
+            mark: hasAudit ? { type: "count", value: 1 } : undefined,
+          },
+          {
+            id: "reparation",
+            label: "Réparation",
+            mark: hasRepair ? { type: "count", value: 1 } : undefined,
+          },
+          {
+            id: "maintenance",
+            label: "Maintenance",
+            mark: hasMaintenance ? { type: "count", value: 1 } : undefined,
+          },
+        ]}
+      />
 
       <Photo360Prototype
         photos={photos360}
