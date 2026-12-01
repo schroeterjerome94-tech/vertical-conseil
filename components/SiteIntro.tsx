@@ -6,7 +6,13 @@ import "./site-intro.css";
 
 const STORAGE_KEY = "vc-intro-played";
 
-export function SiteIntro() {
+export function SiteIntro({
+  replay = false,
+  onDone,
+}: {
+  replay?: boolean;
+  onDone?: () => void;
+} = {}) {
   const [step, setStep] = useState<
     "idle" | "open" | "close" | "ride" | "leave" | "done"
   >("idle");
@@ -14,13 +20,18 @@ export function SiteIntro() {
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const intro = new URLSearchParams(window.location.search).get("intro");
-    const force = intro !== null;
-    if (reduce || (!force && sessionStorage.getItem(STORAGE_KEY))) {
+    const force = replay || intro !== null;
+    if (reduce) {
+      onDone?.();
+      setStep("done");
+      return;
+    }
+    if (!force && sessionStorage.getItem(STORAGE_KEY)) {
       setStep("done");
       return;
     }
 
-    if (intro === "open" || intro === "close" || intro === "ride") {
+    if (!replay && (intro === "open" || intro === "close" || intro === "ride")) {
       setStep(intro);
       return;
     }
@@ -33,6 +44,7 @@ export function SiteIntro() {
     const done = window.setTimeout(() => {
       if (!force) sessionStorage.setItem(STORAGE_KEY, "1");
       setStep("done");
+      onDone?.();
     }, 3200);
 
     return () => {
@@ -41,7 +53,7 @@ export function SiteIntro() {
       window.clearTimeout(leave);
       window.clearTimeout(done);
     };
-  }, []);
+  }, [replay, onDone]);
 
   if (step === "done" || step === "idle") return null;
 
