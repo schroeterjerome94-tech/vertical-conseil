@@ -1,5 +1,5 @@
 export function isPlatformOpen() {
-  return process.env.PLATFORM_OPEN === "true";
+  return process.env.PLATFORM_OPEN !== "false";
 }
 
 export function isSignupOpen() {
