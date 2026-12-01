@@ -45,11 +45,15 @@ function geranceValue(
   contacts: GeranceContact[],
 ) {
   const contact = contacts[0];
+  const assignedName = contacts
+    .map(
+      (entry) =>
+        entry.organizationName?.trim() || entry.name.trim() || "",
+    )
+    .filter(Boolean)
+    .join(" · ");
   const lines = [
-    item.propertyManagerName?.trim() ||
-      contact?.organizationName?.trim() ||
-      contact?.name?.trim() ||
-      "",
+    assignedName || item.propertyManagerName?.trim() || "",
     contact?.address?.trim() || item.propertyManagerAddress?.trim() || "",
     contact?.email?.trim() || item.propertyManagerEmail?.trim() || "",
     contact?.phone?.trim() || item.propertyManagerPhone?.trim() || "",

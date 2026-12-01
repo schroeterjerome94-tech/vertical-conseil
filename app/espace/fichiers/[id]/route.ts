@@ -54,6 +54,12 @@ export async function GET(
     "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${filename}`,
     "Cache-Control": "private, no-store",
   };
+  const origin = request.headers.get("origin");
+  if (origin && row.mimeType.startsWith("video/")) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Credentials"] = "true";
+    headers["Vary"] = "Origin";
+  }
 
   const range = inline ? request.headers.get("range") : null;
   const match = range?.match(/bytes=(\d*)-(\d*)/);

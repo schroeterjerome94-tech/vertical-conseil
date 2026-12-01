@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  deleteDocument,
+  renameDocument,
+} from "@/app/espace/admin/installations/document-actions";
 import { formatPhotoDate, orderGalleryPhotos } from "@/lib/photos";
 import type { DocumentItem } from "./DocumentSection";
+import { isPdfPlan, PdfThumb } from "./PlanViewer";
 
 function fileUrl(id: string, download = false) {
   return `/espace/fichiers/${id}${download ? "?download=1" : ""}`;
@@ -13,13 +18,28 @@ export function PhotoGallery({
   coverPhotoId,
   empty = "Aucune photo pour le moment.",
   title = "Photos de l’installation",
+  embedded = false,
+  actions,
+  canDelete = false,
+  installationId,
 }: {
   photos: DocumentItem[];
   coverPhotoId?: string | null;
   empty?: string;
   title?: string;
+  embedded?: boolean;
+  actions?: (item: DocumentItem) => ReactNode;
+  canDelete?: boolean;
+  installationId?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    item: DocumentItem;
+  } | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [natural, setNatural] = useState({ w: 0, h: 0 });
@@ -29,7 +49,42 @@ export function PhotoGallery({
   );
   const stageRef = useRef<HTMLDivElement>(null);
   const items = orderGalleryPhotos(photos, coverPhotoId);
+  const images = items.filter((item) => !isPdfPlan(item));
+  const pdfs = items.filter((item) => isPdfPlan(item));
   const current = open !== null ? items[open] : items[0];
+
+  function openItem(item: DocumentItem) {
+    const index = items.findIndex((entry) => entry.id === item.id);
+    if (index >= 0) setOpen(index);
+  }
+
+  function openDeleteMenu(event: MouseEvent, item: DocumentItem) {
+    if (!canDelete || !installationId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setRenaming(false);
+    setMenu({ x: event.clientX, y: event.clientY, item });
+  }
+
+  useEffect(() => {
+    if (!menu) return;
+    function close(event: Event) {
+      if (
+        event.target instanceof Node &&
+        menuRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setMenu(null);
+      setRenaming(false);
+    }
+    window.addEventListener("mousedown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [menu]);
   const fit =
     natural.w && natural.h && stageSize.w && stageSize.h
       ? Math.min(stageSize.w / natural.w, stageSize.h / natural.h)
@@ -112,6 +167,7 @@ export function PhotoGallery({
   }, [open, items.length]);
 
   if (!photos.length) {
+    if (embedded) return null;
     return (
       <section className="rounded-2xl border border-line bg-white p-6">
         <h2 className="text-lg font-semibold text-navy">{title}</h2>
@@ -121,8 +177,8 @@ export function PhotoGallery({
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-4">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <section className={embedded ? "mt-5" : "rounded-2xl border border-line bg-white p-4"}>
+      <div className={`mb-4 flex items-center justify-between gap-3 ${embedded ? "sr-only" : ""}`}>
         <h2 className="text-lg font-semibold text-navy">{title}</h2>
         {current ? (
           <a
@@ -134,43 +190,93 @@ export function PhotoGallery({
           </a>
         ) : null}
       </div>
-      <div className="overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(0)}
-          className="relative float-left mr-2 mb-2 block w-fit max-w-full cursor-pointer overflow-hidden rounded-lg"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={fileUrl(items[0].id)}
-            alt={items[0].originalName}
-            className="max-h-80 w-auto max-w-full object-contain"
-          />
-          <span className="absolute bottom-1.5 left-1.5 text-[11px] text-white/70">
-            {formatPhotoDate(items[0].createdAt)}
-          </span>
-        </button>
-        {items.slice(1).map((item, index) => (
-          <div key={item.id} className="float-left mb-2 mr-2 w-24">
+      {images.length ? (
+        <div className="grid min-w-0 gap-2">
+          <div
+            className="group relative w-full min-w-0"
+            onContextMenu={(event) => openDeleteMenu(event, images[0])}
+          >
             <button
               type="button"
-              onClick={() => setOpen(index + 1)}
-              className="group relative block size-24 cursor-pointer overflow-hidden rounded-lg border border-line bg-soft"
+              onClick={() => openItem(images[0])}
+              className="relative block w-full max-w-full cursor-pointer overflow-hidden rounded-lg"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={fileUrl(item.id)}
-                alt={item.originalName}
-                className="size-full object-cover"
+                src={fileUrl(images[0].id)}
+                alt={images[0].originalName}
+                className="mx-auto block h-auto max-h-80 w-auto max-w-full object-contain"
               />
-              <span className="pointer-events-none absolute inset-0 bg-navy/0 transition-colors group-hover:bg-navy/20" />
+              <span className="absolute bottom-1.5 left-1.5 text-[11px] text-white/70">
+                {formatPhotoDate(images[0].createdAt)}
+              </span>
             </button>
-            <p className="mt-1 text-center text-[10px] text-muted">
-              {formatPhotoDate(item.createdAt)}
-            </p>
+            {actions ? (
+              <div className="mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                {actions(images[0])}
+              </div>
+            ) : null}
           </div>
-        ))}
-      </div>
+          {images.length > 1 ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+              {images.slice(1).map((item) => (
+                <div
+                  key={item.id}
+                  className="group relative min-w-0"
+                  onContextMenu={(event) => openDeleteMenu(event, item)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => openItem(item)}
+                    className="relative block aspect-square w-full cursor-pointer overflow-hidden rounded-lg border border-line bg-soft"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={fileUrl(item.id)}
+                      alt={item.originalName}
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                    <span className="pointer-events-none absolute inset-0 bg-navy/0 transition-colors group-hover:bg-navy/20" />
+                    <span className="absolute bottom-1 left-1 text-[10px] text-white/80">
+                      {formatPhotoDate(item.createdAt)}
+                    </span>
+                  </button>
+                  {actions ? (
+                    <div className="mt-1">{actions(item)}</div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {pdfs.length ? (
+        <ul
+          className={`grid gap-x-6 gap-y-3 sm:grid-cols-2 ${images.length ? "mt-4" : ""}`}
+        >
+          {pdfs.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-start gap-3"
+              onContextMenu={(event) => openDeleteMenu(event, item)}
+            >
+              <button
+                type="button"
+                onClick={() => openItem(item)}
+                className="size-24 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-line bg-soft"
+              >
+                <PdfThumb src={fileUrl(item.id)} className="size-full" />
+              </button>
+              <div className="min-w-0 flex-1 pt-1">
+                <p className="break-words text-[14px] font-semibold leading-snug text-navy">
+                  {item.originalName}
+                </p>
+                {actions ? <div className="mt-1">{actions(item)}</div> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {open !== null && items[open] ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-black">
@@ -200,8 +306,10 @@ export function PhotoGallery({
                 +
               </button>
             </div>
-            <p className="pointer-events-none mr-2 text-[12px] text-white/50">
-              {formatPhotoDate(items[open].createdAt)}
+            <p className="pointer-events-none mr-2 hidden max-w-[18rem] truncate text-[12px] text-white/70 sm:block">
+              {isPdfPlan(items[open])
+                ? items[open].originalName
+                : formatPhotoDate(items[open].createdAt)}
             </p>
             <a
               href={fileUrl(items[open].id, true)}
@@ -265,25 +373,33 @@ export function PhotoGallery({
                 </svg>
               </button>
             ) : null}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={fileUrl(items[open].id)}
-              alt={items[open].originalName}
-              draggable={false}
-              onLoad={(event) => {
-                setNatural({
-                  w: event.currentTarget.naturalWidth,
-                  h: event.currentTarget.naturalHeight,
-                });
-              }}
-              className="relative max-h-none max-w-none select-none"
-              style={{
-                width: displayW || undefined,
-                height: displayH || undefined,
-                left: Math.round(offset.x),
-                top: Math.round(offset.y),
-              }}
-            />
+            {isPdfPlan(items[open]) ? (
+              <iframe
+                title={items[open].originalName}
+                src={fileUrl(items[open].id)}
+                className="h-[min(80vh,52rem)] w-[min(90vw,48rem)] rounded-lg bg-white"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={fileUrl(items[open].id)}
+                alt={items[open].originalName}
+                draggable={false}
+                onLoad={(event) => {
+                  setNatural({
+                    w: event.currentTarget.naturalWidth,
+                    h: event.currentTarget.naturalHeight,
+                  });
+                }}
+                className="relative max-h-none max-w-none select-none"
+                style={{
+                  width: displayW || undefined,
+                  height: displayH || undefined,
+                  left: Math.round(offset.x),
+                  top: Math.round(offset.y),
+                }}
+              />
+            )}
             {items.length > 1 ? (
               <button
                 type="button"
@@ -304,6 +420,68 @@ export function PhotoGallery({
               </button>
             ) : null}
           </div>
+        </div>
+      ) : null}
+      {menu && installationId ? (
+        <div
+          ref={menuRef}
+          className="fixed z-[70] min-w-[12rem] rounded-lg border border-line bg-white py-1 shadow-lg"
+          style={{ left: menu.x, top: menu.y }}
+        >
+          {renaming ? (
+            <form
+              action={renameDocument.bind(
+                null,
+                installationId,
+                menu.item.id,
+              )}
+              className="flex flex-col gap-2 px-3 py-2"
+              onSubmit={() => {
+                setMenu(null);
+                setRenaming(false);
+              }}
+            >
+              <input
+                name="name"
+                defaultValue={menu.item.originalName}
+                autoFocus
+                className="h-9 w-64 max-w-[70vw] rounded-lg border border-line px-2 text-[13px] text-navy outline-none focus:border-brand"
+              />
+              <button
+                type="submit"
+                className="h-8 cursor-pointer rounded-full bg-logo px-3 text-[13px] font-semibold text-white"
+              >
+                Enregistrer
+              </button>
+            </form>
+          ) : (
+            <>
+              <a
+                href={fileUrl(menu.item.id, true)}
+                download={menu.item.originalName}
+                className="block cursor-pointer px-3 py-2 text-[13px] font-semibold text-navy hover:bg-soft"
+              >
+                Télécharger
+              </a>
+              <button
+                type="button"
+                onClick={() => setRenaming(true)}
+                className="w-full cursor-pointer px-3 py-2 text-left text-[13px] font-semibold text-navy hover:bg-soft"
+              >
+                Renommer
+              </button>
+              <form
+                action={deleteDocument.bind(null, installationId, menu.item.id)}
+              >
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer px-3 py-2 text-left text-[13px] font-semibold text-navy hover:bg-soft"
+                >
+                  Supprimer
+                </button>
+              </form>
+            </>
+          )}
         </div>
       ) : null}
     </section>

@@ -356,6 +356,7 @@ export function CahierDesCharges({
   incomplete = false,
   pro = true,
   proCta = false,
+  hideMedia = false,
 }: {
   installation: InstallationRecord;
   spec?: SpecificationRecord;
@@ -365,6 +366,7 @@ export function CahierDesCharges({
   incomplete?: boolean;
   pro?: boolean;
   proCta?: boolean;
+  hideMedia?: boolean;
 }) {
   const next = parseCharacteristics(spec?.characteristics);
   const disclaimerLead = DIMENSION_DISCLAIMER.split("\n\n")[0];
@@ -646,7 +648,7 @@ export function CahierDesCharges({
           </section>
         ))}
 
-        {proCta ? null : (
+        {proCta || hideMedia ? null : (
           <SpecificationMedia
             documents={documents}
             mediaIds={spec?.mediaIds}

@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { isAdminEmail } from "./constants";
+import { isSignupOpen } from "./platform";
 import { db } from "./db";
 import * as schema from "./db/schema";
 import { saveDevMail } from "./dev-mailbox";
@@ -105,6 +106,11 @@ export const auth = betterAuth({
       create: {
         before: async (user, ctx) => {
           const admin = isAdminEmail(user.email);
+          if (!isSignupOpen() && !admin) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Les inscriptions sont fermées pour le moment.",
+            });
+          }
           const requested = String(
             user.accountKind ?? ctx?.body?.accountKind ?? "gerance",
           );

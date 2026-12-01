@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
+import { formatUserAddress, isSwissNpa } from "@/lib/user-address";
 import { requireUser } from "@/lib/session";
 
 export async function updateProfileAction(formData: FormData) {
@@ -13,7 +14,10 @@ export async function updateProfileAction(formData: FormData) {
   const firstName = String(formData.get("firstName") ?? "").trim();
   const lastName = String(formData.get("lastName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
-  const address = String(formData.get("address") ?? "").trim();
+  const street = String(formData.get("street") ?? "").trim();
+  const npa = String(formData.get("npa") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const address = formatUserAddress(street, npa, city);
   const name = `${firstName} ${lastName}`.trim();
   const organizationName =
     String(formData.get("organizationName") ?? "").trim() || null;
@@ -23,8 +27,11 @@ export async function updateProfileAction(formData: FormData) {
   if (!phone) {
     throw new Error("Le numéro de téléphone est obligatoire.");
   }
-  if (!address) {
-    throw new Error("L’adresse est obligatoire.");
+  if (!street || !npa || !city) {
+    throw new Error("L’adresse, le NPA et la ville sont obligatoires.");
+  }
+  if (!isSwissNpa(npa)) {
+    throw new Error("Le code postal doit contenir 4 chiffres.");
   }
   await db
     .update(user)

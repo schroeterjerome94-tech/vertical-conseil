@@ -117,7 +117,9 @@ export function ServiceRequestForm({
     <form action={action} className="mt-6 grid gap-4">
       <input type="hidden" name="kind" value={kind} />
       {state.error ? (
-        <p className="text-[14px] font-semibold text-red-600">{state.error}</p>
+        <p className="text-[14px] font-semibold text-red-600 print:hidden">
+          {state.error}
+        </p>
       ) : null}
       {organization ? (
         <div>
@@ -263,7 +265,7 @@ export function ServiceRequestForm({
           className="min-h-24 w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] font-normal outline-none transition focus:border-brand"
         />
       </label>
-      <label className="flex cursor-pointer items-start gap-3 text-[14px] font-normal leading-6 text-navy">
+      <label className="flex cursor-pointer items-start gap-3 text-[14px] font-normal leading-6 text-navy print:hidden">
         <input
           type="checkbox"
           name="acceptConditions"
@@ -290,7 +292,7 @@ export function ServiceRequestForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-12 w-fit items-center rounded-full bg-logo px-7 text-[14px] font-semibold text-white disabled:opacity-60"
+        className="inline-flex h-12 w-fit items-center rounded-full bg-logo px-7 text-[14px] font-semibold text-white disabled:opacity-60 print:hidden"
       >
         {pending ? "Envoi…" : "Envoyer la demande"}
       </button>

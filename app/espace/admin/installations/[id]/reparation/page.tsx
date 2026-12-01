@@ -40,7 +40,7 @@ export default async function InstallationRepairPage({
         action={saveInstallationFollowUp.bind(null, id, "repair")}
         title="Réparation"
         dateLabel="Date"
-        notesLabel="Notes"
+        notesLabel="Commentaire"
         submitLabel="Enregistrer"
         date={extra.repair?.date}
         notes={extra.repair?.notes}

@@ -358,10 +358,10 @@ export default async function TenderDetailPage({
             <CahierDesCharges
               installation={installation}
               spec={spec}
-              documents={documents}
               fill={false}
               proposal={ownProposal}
               pro={pro}
+              hideMedia
             />
           </div>
           ) : null}

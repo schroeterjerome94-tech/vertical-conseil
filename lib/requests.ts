@@ -19,6 +19,19 @@ export async function getClientRequestById(id: string) {
   return row ?? null;
 }
 
+export async function getClientRequestWithAccount(id: string) {
+  const [row] = await db
+    .select({
+      request: clientRequest,
+      account: user,
+    })
+    .from(clientRequest)
+    .innerJoin(user, eq(clientRequest.userId, user.id))
+    .where(eq(clientRequest.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function createClientRequest(input: {
   userId: string;
   kind: RequestKind;

@@ -43,7 +43,7 @@ export function SpecificationForm({
             </label>
           ))}
           <label className="grid gap-2 text-[13px] font-semibold text-navy sm:col-span-2">
-            Notes
+            Commentaire
             <textarea
               name="notes"
               defaultValue={values.notes ?? ""}

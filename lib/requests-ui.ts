@@ -26,8 +26,8 @@ export const REQUEST_KIND_STEPS: Record<RequestKind, string[]> = {
   ],
   audit: [
     "Vous transmettez l’adresse de l’immeuble et les indications d’accès.",
-    "Nous vous recontactons pour convenir d’une visite.",
-    "Nous contrôlons l’installation et établissons un rapport d’audit.",
+    "Nous nous rendons sur place pour visiter l’installation et réaliser une expertise approfondie.",
+    "Un rapport d’audit vous est ensuite transmis et nous prenons contact pour vous en donner le détail.",
   ],
   repair: [
     "Vous transmettez l’adresse de l’immeuble et les indications d’accès.",

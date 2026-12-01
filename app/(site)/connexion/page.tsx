@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/AuthForm";
 import { ConstructionNotice } from "@/components/ConstructionNotice";
-import { isPlatformOpen } from "@/lib/platform";
+import { isPlatformOpen, isSignupOpen } from "@/lib/platform";
 
 export const metadata: Metadata = {
   title: "Connexion",
@@ -24,12 +24,14 @@ export default function LoginPage() {
           Accédez à votre espace gérance, ascensoriste ou administration.
         </p>
         <LoginForm />
-        <p className="mt-4 text-center text-[13px] text-muted">
-          Pas encore de compte ?{" "}
-          <Link href="/inscription" className="font-semibold text-logo">
-            Créer un compte
-          </Link>
-        </p>
+        {isSignupOpen() ? (
+          <p className="mt-4 text-center text-[13px] text-muted">
+            Pas encore de compte ?{" "}
+            <Link href="/inscription" className="font-semibold text-logo">
+              Créer un compte
+            </Link>
+          </p>
+        ) : null}
       </div>
     </main>
   );

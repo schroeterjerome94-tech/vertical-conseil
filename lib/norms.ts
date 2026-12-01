@@ -1,3 +1,5 @@
+import { parseAuditRecord, type AuditRecord } from "./audit-checklist";
+
 export const TYPICAL_NORMS = [
   { id: "en-81-20", label: "EN 81-20 — Construction des ascenseurs" },
   { id: "en-81-50", label: "EN 81-50 — Calculs, essais et examens" },
@@ -12,11 +14,9 @@ export const TYPICAL_NORMS = [
 
 export type ExtraFields = {
   coverPhotoId?: string;
+  rapportPhotoIds?: string[];
   norms?: string[];
-  audit?: {
-    notes?: string;
-    date?: string;
-  };
+  audit?: AuditRecord;
   repair?: {
     notes?: string;
     date?: string;
@@ -36,7 +36,7 @@ export type ExtraFields = {
   };
 };
 
-function noteBlock(value: ExtraFields["audit"]) {
+function noteBlock(value: ExtraFields["repair"]) {
   if (!value || typeof value !== "object") return undefined;
   return {
     notes: String(value.notes ?? ""),
@@ -54,13 +54,9 @@ export function parseExtraFields(raw: string | null | undefined): ExtraFields {
           TYPICAL_NORMS.some((item) => item.id === id),
         )
       : [];
-    const audit =
-      parsed.audit && typeof parsed.audit === "object"
-        ? {
-            notes: String(parsed.audit.notes ?? ""),
-            date: parsed.audit.date ? String(parsed.audit.date) : "",
-          }
-        : undefined;
+    const audit = parsed.audit
+      ? parseAuditRecord(parsed.audit)
+      : undefined;
     const spec = parsed.specification;
     const specification =
       spec && typeof spec === "object"
@@ -91,8 +87,12 @@ export function parseExtraFields(raw: string | null | undefined): ExtraFields {
       typeof parsed.coverPhotoId === "string" && parsed.coverPhotoId.trim()
         ? parsed.coverPhotoId.trim()
         : undefined;
+    const rapportPhotoIds = Array.isArray(parsed.rapportPhotoIds)
+      ? [...new Set(parsed.rapportPhotoIds.map(String).filter(Boolean))]
+      : undefined;
     return {
       coverPhotoId,
+      rapportPhotoIds,
       norms,
       audit,
       repair: noteBlock(parsed.repair),
@@ -107,6 +107,7 @@ export function parseExtraFields(raw: string | null | undefined): ExtraFields {
 export function serializeExtraFields(input: ExtraFields) {
   return JSON.stringify({
     coverPhotoId: input.coverPhotoId,
+    rapportPhotoIds: input.rapportPhotoIds ?? [],
     norms: input.norms ?? [],
     audit: input.audit,
     repair: input.repair,

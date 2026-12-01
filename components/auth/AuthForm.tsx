@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { formatUserAddress, isSwissNpa } from "@/lib/user-address";
 
 const fieldClass =
   "h-12 w-full rounded-2xl border border-line px-4 text-[15px] font-normal outline-none transition focus:border-brand";
@@ -81,12 +82,20 @@ export function RegisterForm() {
     setPending(true);
     const firstName = String(formData.get("firstName") ?? "").trim();
     const lastName = String(formData.get("lastName") ?? "").trim();
+    const street = String(formData.get("street") ?? "").trim();
+    const npa = String(formData.get("npa") ?? "").trim();
+    const city = String(formData.get("city") ?? "").trim();
+    if (!isSwissNpa(npa)) {
+      setPending(false);
+      setError("Le code postal doit contenir 4 chiffres.");
+      return;
+    }
     const { error: result } = await authClient.signUp.email({
       name: `${firstName} ${lastName}`.trim(),
       firstName,
       lastName,
       phone: String(formData.get("phone") ?? "").trim(),
-      address: String(formData.get("address") ?? "").trim(),
+      address: formatUserAddress(street, npa, city),
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       organizationName: String(formData.get("organizationName") ?? ""),
@@ -148,14 +157,39 @@ export function RegisterForm() {
       </label>
       <label className="grid gap-2 text-[13px] font-semibold text-navy">
         Adresse
-        <textarea
-          name="address"
+        <input
+          name="street"
           required
           autoComplete="street-address"
-          placeholder="Rue, numéro, NPA, localité"
-          className="min-h-24 w-full rounded-2xl border border-line px-4 py-3 text-[15px] font-normal outline-none transition focus:border-brand"
+          placeholder="Rue et numéro"
+          className={fieldClass}
         />
       </label>
+      <div className="grid gap-3 sm:grid-cols-[7.5rem_1fr]">
+        <label className="grid gap-2 text-[13px] font-semibold text-navy">
+          NPA
+          <input
+            name="npa"
+            required
+            inputMode="numeric"
+            autoComplete="postal-code"
+            placeholder="1000"
+            maxLength={4}
+            pattern="\d{4}"
+            className={fieldClass}
+          />
+        </label>
+        <label className="grid gap-2 text-[13px] font-semibold text-navy">
+          Ville
+          <input
+            name="city"
+            required
+            autoComplete="address-level2"
+            placeholder="Lausanne"
+            className={fieldClass}
+          />
+        </label>
+      </div>
       <label className="grid gap-2 text-[13px] font-semibold text-navy">
         Société
         <input

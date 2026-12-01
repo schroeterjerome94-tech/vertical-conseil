@@ -1,3 +1,4 @@
+import { auditHasContent } from "./audit-checklist";
 import { parseExtraFields, type ExtraFields } from "./norms";
 
 type InstallationLike = {
@@ -34,9 +35,8 @@ export function hasAudit(item: InstallationLike, extra?: ExtraFields) {
   return Boolean(
     item.safetyInfo?.trim() ||
       item.modernizations?.trim() ||
-      fields.audit?.notes?.trim() ||
-      fields.audit?.date?.trim() ||
-      fields.norms?.length,
+      fields.norms?.length ||
+      (fields.audit ? auditHasContent(fields.audit) : false),
   );
 }
 

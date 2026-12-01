@@ -9,10 +9,11 @@ export function DeleteRequestButton({ id }: { id: string }) {
       onSubmit={(event) => {
         if (!confirm("Supprimer cette demande ?")) event.preventDefault();
       }}
+      className="inline-flex"
     >
       <button
         type="submit"
-        className="rounded-full border border-line px-4 py-2 text-[13px] font-semibold text-navy hover:border-brand"
+        className="inline-flex h-10 items-center rounded-full border border-line px-5 text-[13px] font-semibold text-navy hover:border-brand"
       >
         Supprimer
       </button>

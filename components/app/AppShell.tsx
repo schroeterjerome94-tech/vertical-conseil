@@ -94,7 +94,9 @@ export function AppShell({
             />
             <SignOutButton />
           </header>
-          <main className="flex-1 px-5 py-8 sm:px-8 print:px-0 print:py-0">{children}</main>
+          <main className="min-w-0 flex-1 overflow-x-clip px-5 py-8 sm:px-8 print:overflow-visible print:px-0 print:py-0">
+            {children}
+          </main>
         </div>
       </div>
     </div>

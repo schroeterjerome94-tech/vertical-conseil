@@ -15,8 +15,17 @@ export function isPro(role: UserRole, plan: AccountPlan | string | null | undefi
 
 export function geranceDocumentKinds(pro: boolean) {
   return pro
-    ? (["plan", "photo", "video", "photo360", "releve", "rapport", "autre"] as const)
-    : [];
+    ? ([
+        "plan",
+        "photo",
+        "video",
+        "photo360",
+        "releve",
+        "rapport",
+        "reception",
+        "autre",
+      ] as const)
+    : (["reception"] as const);
 }
 
 export function asceDocumentKinds(pro: boolean) {

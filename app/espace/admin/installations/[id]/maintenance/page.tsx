@@ -40,7 +40,7 @@ export default async function InstallationMaintenancePage({
         action={saveInstallationFollowUp.bind(null, id, "maintenance")}
         title="Maintenance"
         dateLabel="Date"
-        notesLabel="Notes"
+        notesLabel="Commentaire"
         submitLabel="Enregistrer"
         date={extra.maintenance?.date}
         notes={extra.maintenance?.notes}

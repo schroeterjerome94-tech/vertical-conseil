@@ -89,9 +89,8 @@ export function PurchaseOrderPanel() {
             Envoyez votre bon tel quel
           </h2>
           <p className="mt-3 max-w-lg text-[15px] leading-7 text-muted">
-            Glissez le fichier ou joignez-le. Nous le recevons sans lecture
-            automatique. Si vous n’avez pas de bon, remplissez un formulaire
-            ci-dessous.
+            Glissez le fichier ou joignez-le. Si vous n’avez pas de bon,
+            remplissez un formulaire ci-dessous.
           </p>
           {file ? (
             <div className="mt-6 grid gap-4">

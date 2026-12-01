@@ -123,6 +123,7 @@ function kindAllowsFamily(
   if (kind === "plan") return family === "pdf" || family === "dwg";
   if (kind === "photo" || kind === "photo360") return family === "image";
   if (kind === "video") return family === "video";
+  if (kind === "reception") return true;
   return family !== "video";
 }
 
@@ -278,6 +279,29 @@ export async function saveDocument(input: {
     createdAt: new Date(),
   });
   await logAudit(input.actorId, "document-upload", input.installationId, input.file.name);
+  return { error: "" };
+}
+
+export async function renameDocument(
+  id: string,
+  actorId: string,
+  nextName: string,
+) {
+  const row = await getDocumentById(id);
+  if (!row) return { error: "Fichier introuvable." };
+  const cleaned = nextName.replace(/[/\\]/g, "_").trim().slice(0, 180);
+  if (!cleaned) return { error: "Indiquez un nom." };
+  const dot = row.originalName.lastIndexOf(".");
+  const ext = dot > 0 ? row.originalName.slice(dot) : "";
+  const originalName =
+    ext && !cleaned.toLowerCase().endsWith(ext.toLowerCase())
+      ? `${cleaned}${ext}`
+      : cleaned;
+  await db
+    .update(installationDocument)
+    .set({ originalName })
+    .where(eq(installationDocument.id, id));
+  await logAudit(actorId, "document-rename", row.installationId, originalName);
   return { error: "" };
 }
 

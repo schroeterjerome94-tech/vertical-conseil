@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, or, like } from "drizzle-orm";
+import { and, desc, eq, inArray, or, like } from "drizzle-orm";
 import { db } from "./db";
 import {
   auditLog,
@@ -260,6 +260,69 @@ export async function userCanViewInstallation(
     )
     .limit(1);
   return Boolean(row);
+}
+
+export function geranceAccountLabel(account: {
+  name: string;
+  organizationName: string | null;
+}) {
+  return account.organizationName?.trim() || account.name.trim() || "";
+}
+
+export async function managerFieldsFromAssignees(assigneeIds: string[]) {
+  const unique = [...new Set(assigneeIds.filter(Boolean))];
+  if (!unique.length) return {};
+  const accounts = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      organizationName: user.organizationName,
+      phone: user.phone,
+      address: user.address,
+    })
+    .from(user)
+    .where(and(eq(user.role, "gerance"), inArray(user.id, unique)));
+  const byId = new Map(accounts.map((row) => [row.id, row]));
+  const ordered = unique
+    .map((id) => byId.get(id))
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
+  if (!ordered.length) return {};
+  const names = ordered.map(geranceAccountLabel).filter(Boolean);
+  const first = ordered[0];
+  return {
+    propertyManagerName: names.join(" · ") || null,
+    propertyManagerEmail: first.email?.trim() || null,
+    propertyManagerPhone: first.phone?.trim() || null,
+    propertyManagerAddress: first.address?.trim() || null,
+  };
+}
+
+export async function assignedGeranceLabels(installationIds: string[]) {
+  const unique = [...new Set(installationIds.filter(Boolean))];
+  const labels = new Map<string, string>();
+  if (!unique.length) return labels;
+  const rows = await db
+    .select({
+      installationId: installationAssignment.installationId,
+      name: user.name,
+      organizationName: user.organizationName,
+    })
+    .from(installationAssignment)
+    .innerJoin(user, eq(installationAssignment.userId, user.id))
+    .where(inArray(installationAssignment.installationId, unique));
+  const grouped = new Map<string, string[]>();
+  for (const row of rows) {
+    const label = geranceAccountLabel(row);
+    if (!label) continue;
+    const names = grouped.get(row.installationId) ?? [];
+    if (!names.includes(label)) names.push(label);
+    grouped.set(row.installationId, names);
+  }
+  for (const [id, names] of grouped) {
+    labels.set(id, names.join(" · "));
+  }
+  return labels;
 }
 
 export async function replaceAssignments(

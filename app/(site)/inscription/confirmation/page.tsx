@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ConstructionNotice } from "@/components/ConstructionNotice";
 import { readDevMail } from "@/lib/dev-mailbox";
-import { isPlatformOpen } from "@/lib/platform";
+import { isPlatformOpen, isSignupOpen } from "@/lib/platform";
 
 export const metadata: Metadata = {
   title: "Confirmez votre e-mail",
 };
 
 export default function ConfirmationPage() {
-  if (!isPlatformOpen()) {
+  if (!isPlatformOpen() || !isSignupOpen()) {
     return (
       <ConstructionNotice kicker="Inscription" title="Créer un compte" />
     );

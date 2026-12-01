@@ -2,15 +2,16 @@ import Link from "next/link";
 import {
   ListFilters,
   UPDATED_SORT_FILTER,
-  WORK_TYPE_FILTER,
 } from "@/components/app/ListFilters";
 import { InstallationCaption } from "@/components/app/InstallationCaption";
+import { AuditRiskPastille } from "@/components/app/AuditRiskPastille";
 import {
   applyInstallationFilters,
-  displayParties,
+  assignedGeranceLabels,
   listInstallationsForUser,
-  specificationWorkType,
 } from "@/lib/installations";
+import { installationEtat } from "@/lib/audit-checklist";
+import { parseExtraFields } from "@/lib/norms";
 import { requireAdmin } from "@/lib/session";
 
 export default async function AdminInstallationsPage({
@@ -18,20 +19,20 @@ export default async function AdminInstallationsPage({
 }: {
   searchParams: Promise<{
     q?: string;
-    travaux?: string | string[];
     tri?: string | string[];
   }>;
 }) {
   const { user } = await requireAdmin();
-  const { q, travaux, tri } = await searchParams;
+  const { q, tri } = await searchParams;
   const items = applyInstallationFilters(
     await listInstallationsForUser({
       role: user.role,
       userId: user.id,
       query: q,
     }),
-    { workTypes: travaux, sort: tri },
+    { sort: tri },
   );
+  const geranceById = await assignedGeranceLabels(items.map((item) => item.id));
 
   return (
     <div className="max-w-5xl">
@@ -53,20 +54,32 @@ export default async function AdminInstallationsPage({
       <ListFilters
         q={q}
         placeholder="Recherche par adresse, référence, bâtiment…"
-        groups={[WORK_TYPE_FILTER, UPDATED_SORT_FILTER]}
-        selected={{ travaux, tri }}
+        groups={[UPDATED_SORT_FILTER]}
+        selected={{ tri }}
       />
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-white">
-        <div className="grid min-w-[860px] grid-cols-[minmax(14rem,2fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)]">
           <div className="col-span-3 grid grid-cols-subgrid items-center border-b border-line bg-soft py-3 text-[12px] font-semibold uppercase tracking-wide text-muted">
             <span className="truncate pl-4 pr-3">Adresse</span>
-            <span className="truncate px-3">Type de travaux</span>
-            <span className="truncate pr-4 pl-3">Propriétaire / Gérance</span>
+            <span className="flex items-center justify-center text-center">
+              État
+            </span>
+            <span className="truncate pr-4 pl-3 text-right">
+              Propriétaire / Gérance
+            </span>
           </div>
           {items.length ? (
             items.map((item) => {
-              const parties = displayParties(item);
+              const owner = item.ownerName?.trim() || "";
+              const gerance =
+                geranceById.get(item.id) ||
+                item.propertyManagerName?.trim() ||
+                "";
+              const severity = installationEtat({
+                audit: parseExtraFields(item.extraFields).audit,
+                commissioningYear: item.commissioningYear,
+              });
               return (
                 <Link
                   key={item.id}
@@ -79,13 +92,17 @@ export default async function AdminInstallationsPage({
                       reference={item.internalRef}
                     />
                   </span>
-                  <span className="truncate px-3 py-3 text-[14px] text-muted">
-                    {specificationWorkType(item.extraFields)}
+                  <span className="flex h-full items-center justify-center self-stretch py-3">
+                    <AuditRiskPastille level={severity} />
                   </span>
-                  <span className="truncate py-3 pr-4 pl-3 text-[14px] text-muted">
-                    {parties.primary}
-                    {parties.secondary ? (
-                      <span className="block text-[12px]">{parties.secondary}</span>
+                  <span className="py-3 pr-4 pl-3 text-right">
+                    <span className="block text-[12px] font-medium text-navy">
+                      {owner || "—"}
+                    </span>
+                    {gerance ? (
+                      <span className="mt-0.5 block text-[12px] text-muted">
+                        {gerance}
+                      </span>
                     ) : null}
                   </span>
                 </Link>

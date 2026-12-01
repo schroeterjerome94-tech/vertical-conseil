@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import {
   deleteDocument,
   setCoverPhoto,
@@ -23,6 +23,7 @@ import {
 import { proLockedPart } from "@/lib/pro-copy";
 import { Video360Viewer } from "./Video360Viewer";
 import { PlanViewer } from "./PlanViewer";
+import { PhotoGallery } from "./PhotoGallery";
 
 const GROUPS = [
   {
@@ -53,6 +54,10 @@ export function InstallationMedia({
   coverPhotoId,
   lockedKinds = [],
   asce = false,
+  storedKind,
+  heading,
+  empty,
+  children,
 }: {
   installationId: string;
   documents: DocumentItem[];
@@ -61,6 +66,10 @@ export function InstallationMedia({
   coverPhotoId?: string | null;
   lockedKinds?: readonly string[];
   asce?: boolean;
+  storedKind?: string;
+  heading?: string;
+  empty?: string;
+  children?: ReactNode;
 }) {
   const groups = kinds
     ? GROUPS.filter((group) => kinds.includes(group.kind))
@@ -68,34 +77,51 @@ export function InstallationMedia({
 
   return (
     <div className="mt-6 grid gap-6">
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         const locked = lockedKinds.includes(group.kind);
         const items = locked
           ? []
-          : documents.filter((item) => item.kind === group.kind);
+          : documents.filter((item) => {
+              if (storedKind) {
+                return item.kind === storedKind;
+              }
+              return item.kind === group.kind;
+            });
         return (
           <section
             key={group.kind}
             className="rounded-2xl border border-line bg-white p-6"
           >
-            <h2 className="text-lg font-semibold text-navy">{group.title}</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-navy">
+                {heading ?? group.title}
+              </h2>
+              {index === 0 ? children : null}
+            </div>
             {locked ? (
               <p className="mt-1 text-[14px] text-muted">
                 {proLockedPart(asce)}
               </p>
             ) : canEdit ? (
               <p className="mt-1 text-[14px] text-muted">
-                {hintForKind(group.kind)}
+                {hintForKind(
+                  storedKind === "reception" ? "reception" : group.kind,
+                )}
                 {group.kind === "video"
                   ? " Cliquez pour pause ou lecture, glissez pour regarder autour."
-                  : " Visibles uniquement pour les comptes Pro."}
+                  : storedKind
+                    ? ""
+                    : " Visibles uniquement pour les comptes Pro."}
               </p>
             ) : null}
             {canEdit && !locked ? (
               <UploadKindForm
                 installationId={installationId}
-                kind={group.kind}
-                label={group.add}
+                kind={storedKind === "reception" ? "reception" : group.kind}
+                storedKind={storedKind}
+                label={
+                  storedKind === "reception" ? "Ajouter un fichier" : group.add
+                }
                 submitOnSelect
               />
             ) : null}
@@ -110,7 +136,53 @@ export function InstallationMedia({
                 </ProLockedMedia>
               </div>
             ) : items.length ? (
-              group.kind === "plan" ? (
+              storedKind === "reception" || group.kind === "photo" ? (
+                <>
+                  <PhotoGallery
+                    photos={items}
+                    coverPhotoId={
+                      storedKind === "reception" ? undefined : coverPhotoId
+                    }
+                    embedded
+                    installationId={installationId}
+                    canDelete={storedKind === "reception" && canEdit}
+                    actions={
+                      storedKind === "reception"
+                        ? undefined
+                        : canEdit
+                          ? (item) => (
+                              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                                {coverPhotoId === item.id ? (
+                                  <span className="text-[12px] font-semibold text-logo">
+                                    Photo du bâtiment
+                                  </span>
+                                ) : (
+                                  <form
+                                    action={setCoverPhoto.bind(
+                                      null,
+                                      installationId,
+                                      item.id,
+                                    )}
+                                  >
+                                    <button
+                                      type="submit"
+                                      className="cursor-pointer text-[13px] font-semibold text-logo hover:text-navy"
+                                    >
+                                      Photo principale
+                                    </button>
+                                  </form>
+                                )}
+                                <DeleteButton
+                                  installationId={installationId}
+                                  documentId={item.id}
+                                />
+                              </div>
+                            )
+                          : undefined
+                    }
+                  />
+                </>
+              ) : group.kind === "plan" ? (
                 <FileList
                   items={items}
                   installationId={installationId}
@@ -126,7 +198,9 @@ export function InstallationMedia({
                 />
               )
             ) : (
-              <p className="mt-5 text-[14px] text-muted">{group.empty}</p>
+              <p className="mt-5 text-[14px] text-muted">
+                {empty ?? group.empty}
+              </p>
             )}
           </section>
         );
@@ -265,11 +339,13 @@ function DeleteButton({
 export function UploadKindForm({
   installationId,
   kind,
+  storedKind,
   label,
   submitOnSelect = false,
 }: {
   installationId: string;
   kind: string;
+  storedKind?: string;
   label: string;
   submitOnSelect?: boolean;
 }) {
@@ -284,7 +360,7 @@ export function UploadKindForm({
 
   return (
     <form action={action} className="mt-5 grid gap-3">
-      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="kind" value={storedKind || kind} />
       <div className="flex items-center gap-3">
         <label className="relative flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-line bg-white pl-1.5 pr-4">
           <span className="pointer-events-none inline-flex h-8 shrink-0 items-center rounded-full bg-soft px-3 text-[13px] font-semibold text-navy">

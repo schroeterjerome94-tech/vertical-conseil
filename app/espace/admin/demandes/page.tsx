@@ -1,19 +1,13 @@
 import Link from "next/link";
+import { DemandeDocument } from "@/components/app/DemandeDocument";
 import {
   ListFilters,
   UPDATED_SORT_FILTER,
 } from "@/components/app/ListFilters";
 import { DeleteRequestButton } from "@/components/app/DeleteRequestButton";
 import { dateSortDirection } from "@/lib/list-sort";
-import { formatPhotoDate } from "@/lib/photos";
 import { listAllClientRequests } from "@/lib/requests";
-import {
-  REQUEST_KIND_LABEL,
-  accountCompanyName,
-  displayRequestMessage,
-  requestAddressFromMessage,
-  type RequestKind,
-} from "@/lib/requests-ui";
+import { requestAddressFromMessage } from "@/lib/requests-ui";
 import { requireAdmin } from "@/lib/session";
 
 export default async function AdminDemandesPage({
@@ -63,59 +57,32 @@ export default async function AdminDemandesPage({
       <div className="mt-6 grid gap-4">
         {requests.length ? (
           requests.map(({ request, account }) => (
-            <article
+            <DemandeDocument
               key={request.id}
-              className="rounded-2xl border border-line bg-white p-6"
-            >
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-                {REQUEST_KIND_LABEL[request.kind as RequestKind] ?? request.kind}
-                {request.installationId
-                  ? " · Fiche créée"
-                  : " · En cours"}
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-navy">
-                {accountCompanyName(account)}
-              </h2>
-              <p className="mt-1 text-[14px] text-muted">{account.email}</p>
-              <p className="mt-1 text-[13px] text-muted">
-                {formatPhotoDate(request.createdAt)}
-                {requestAddressFromMessage(request.message)
-                  ? ` · ${requestAddressFromMessage(request.message)}`
-                  : ""}
-              </p>
-              <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-navy">
-                {displayRequestMessage(request.message)}
-              </p>
-              {request.purchaseOrderStored ? (
-                <a
-                  href={`/espace/demandes/bon/${request.id}`}
-                  className="mt-3 inline-flex text-[14px] font-semibold text-logo"
-                >
-                  Voir le bon de commande
-                  {request.purchaseOrderName
-                    ? ` (${request.purchaseOrderName})`
-                    : ""}
-                </a>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {request.installationId ? (
-                  <Link
-                    href={`/espace/admin/installations/${request.installationId}`}
-                    className="rounded-full bg-logo px-4 py-2 text-[13px] font-semibold text-white"
-                  >
-                    Voir la fiche
-                  </Link>
-                ) : (
-                  <Link
-                    href={`/espace/admin/installations/nouvelle?demande=${request.id}`}
-                    className="rounded-full bg-logo px-4 py-2 text-[13px] font-semibold text-white"
-                  >
-                    Créer une fiche d’installation
-                  </Link>
-                )}
-                <DeleteRequestButton id={request.id} />
-              </div>
-            </article>
+              request={request}
+              account={account}
+              admin
+              actions={
+                <>
+                  {request.installationId ? (
+                    <Link
+                      href={`/espace/admin/installations/${request.installationId}`}
+                      className="inline-flex h-10 items-center rounded-full bg-logo px-5 text-[13px] font-semibold text-white"
+                    >
+                      Voir la fiche
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/espace/admin/installations/nouvelle?demande=${request.id}`}
+                      className="inline-flex h-10 items-center rounded-full bg-logo px-5 text-[13px] font-semibold text-white"
+                    >
+                      Créer une fiche d’installation
+                    </Link>
+                  )}
+                  <DeleteRequestButton id={request.id} />
+                </>
+              }
+            />
           ))
         ) : (
           <p className="rounded-2xl border border-line bg-white p-6 text-[14px] text-muted">

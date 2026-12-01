@@ -1,14 +1,12 @@
 import Link from "next/link";
+import { DemandeDocument } from "@/components/app/DemandeDocument";
 import { RequestKindIcon } from "@/components/app/RequestKindIcon";
 import { displayTitle, listInstallationsForUser } from "@/lib/installations";
-import { formatPhotoDate } from "@/lib/photos";
 import { listRequestsForUser } from "@/lib/requests";
 import {
   REQUEST_KIND_LABEL,
   REQUEST_KINDS,
-  displayRequestMessage,
   requestAddressFromMessage,
-  type RequestKind,
 } from "@/lib/requests-ui";
 import { requireGerance } from "@/lib/session";
 
@@ -51,35 +49,17 @@ export default async function DemandesPage() {
               requestAddressFromMessage(request.message) ||
               (item ? item.buildingAddress || displayTitle(item) : "");
             return (
-              <article
+              <DemandeDocument
                 key={request.id}
-                className="rounded-2xl border border-line bg-white p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[15px] font-semibold text-navy">
-                    {REQUEST_KIND_LABEL[request.kind as RequestKind] ??
-                      request.kind}
-                  </p>
-                  <p className="text-[13px] font-semibold text-muted">
-                    {request.status === "open" ? "En cours" : "Traitée"}
-                  </p>
-                </div>
-                <p className="mt-1 text-[13px] text-muted">
-                  {formatPhotoDate(request.createdAt)}
-                  {address ? ` · ${address}` : ""}
-                </p>
-                <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-navy">
-                  {displayRequestMessage(request.message)}
-                </p>
-                {request.purchaseOrderStored ? (
-                  <a
-                    href={`/espace/demandes/bon/${request.id}`}
-                    className="mt-3 inline-flex text-[14px] font-semibold text-logo"
-                  >
-                    Voir le bon de commande
-                  </a>
-                ) : null}
-              </article>
+                request={request}
+                addressFallback={address}
+                account={{
+                  email: user.email,
+                  organizationName: user.organizationName,
+                  name: user.name,
+                  phone: user.phone,
+                }}
+              />
             );
           })
         ) : (

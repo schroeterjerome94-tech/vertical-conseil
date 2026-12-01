@@ -5,6 +5,7 @@ export const DOCUMENT_KINDS = [
   { value: "photo360", label: "Photo 360°" },
   { value: "releve", label: "Relevé" },
   { value: "rapport", label: "Rapport" },
+  { value: "reception", label: "Réception" },
   { value: "autre", label: "Autre" },
 ] as const;
 
@@ -44,6 +45,9 @@ export function acceptForKind(kind: string) {
   if (kind === "photo") {
     return ".jpg,.jpeg,.png,image/jpeg,image/png";
   }
+  if (kind === "reception") {
+    return ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+  }
   return ".pdf,.jpg,.jpeg,.png,.dwg,application/pdf,image/jpeg,image/png";
 }
 
@@ -52,5 +56,6 @@ export function hintForKind(kind: string) {
   if (kind === "video") return "MP4 360° · 16 Go maximum.";
   if (kind === "photo360") return "INSP (Insta360), JPG ou PNG · 80 Mo maximum.";
   if (kind === "photo") return "JPG ou PNG · 20 Mo maximum.";
+  if (kind === "reception") return "JPG, PNG ou PDF · 20 Mo maximum.";
   return "PDF, JPG, PNG ou DWG · 20 Mo maximum.";
 }

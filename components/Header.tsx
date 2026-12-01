@@ -84,7 +84,7 @@ export function Header() {
           : "border-b border-transparent bg-white/80 backdrop-blur-sm"
       }`}
     >
-      <div className="mx-auto flex h-[80px] w-full max-w-[1400px] items-center justify-between gap-4 px-8 sm:px-10 lg:px-14 xl:px-16">
+      <div className="site-bar flex h-[80px] items-center justify-between gap-4 px-8 sm:px-10 lg:px-14 xl:px-16 min-[1920px]:px-0">
         <Link
           href="/#accueil"
           className="shrink-0"
@@ -129,12 +129,14 @@ export function Header() {
           >
             Se connecter
           </Link>
-          <Link
-            href="/inscription"
-            className="rounded-full bg-logo px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-navy xl:px-5 xl:text-[15px]"
-          >
-            Créer un compte
-          </Link>
+          {process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true" ? (
+            <Link
+              href="/inscription"
+              className="rounded-full bg-logo px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-navy xl:px-5 xl:text-[15px]"
+            >
+              Créer un compte
+            </Link>
+          ) : null}
         </div>
 
         <button
@@ -164,13 +166,15 @@ export function Header() {
               <Link href="/connexion" onClick={() => setOpen(false)}>
                 Se connecter
               </Link>
-              <Link
-                href="/inscription"
-                className="inline-flex justify-center rounded-full bg-logo px-5 py-2 text-white"
-                onClick={() => setOpen(false)}
-              >
-                Créer un compte
-              </Link>
+              {process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true" ? (
+                <Link
+                  href="/inscription"
+                  className="inline-flex justify-center rounded-full bg-logo px-5 py-2 text-white"
+                  onClick={() => setOpen(false)}
+                >
+                  Créer un compte
+                </Link>
+              ) : null}
             </div>
           </nav>
         </div>

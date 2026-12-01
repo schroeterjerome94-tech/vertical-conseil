@@ -1,5 +1,6 @@
 import { changePasswordAction, updateProfileAction } from "./actions";
 import { PasswordForm } from "./password-form";
+import { parseUserAddress } from "@/lib/user-address";
 import { requireUser } from "@/lib/session";
 
 export default async function AccountPage() {
@@ -7,6 +8,7 @@ export default async function AccountPage() {
   const parts = user.name.trim().split(/\s+/);
   const firstName = user.firstName || parts[0] || "";
   const lastName = user.lastName || parts.slice(1).join(" ");
+  const { street, npa, city } = parseUserAddress(user.address);
 
   return (
     <div className="max-w-xl">
@@ -45,13 +47,39 @@ export default async function AccountPage() {
         </label>
         <label className="grid gap-2 text-[14px] font-semibold text-navy">
           Adresse
-          <textarea
-            name="address"
+          <input
+            name="street"
             required
-            defaultValue={user.address ?? ""}
-            className="min-h-24 rounded-2xl border border-line px-4 py-3 text-[15px] font-normal outline-none focus:border-brand"
+            autoComplete="street-address"
+            defaultValue={street}
+            className="h-11 rounded-2xl border border-line px-4 text-[15px] font-normal outline-none focus:border-brand"
           />
         </label>
+        <div className="grid gap-4 sm:grid-cols-[7.5rem_1fr]">
+          <label className="grid gap-2 text-[14px] font-semibold text-navy">
+            NPA
+            <input
+              name="npa"
+              required
+              inputMode="numeric"
+              autoComplete="postal-code"
+              defaultValue={npa}
+              maxLength={4}
+              pattern="\d{4}"
+              className="h-11 rounded-2xl border border-line px-4 text-[15px] font-normal outline-none focus:border-brand"
+            />
+          </label>
+          <label className="grid gap-2 text-[14px] font-semibold text-navy">
+            Ville
+            <input
+              name="city"
+              required
+              autoComplete="address-level2"
+              defaultValue={city}
+              className="h-11 rounded-2xl border border-line px-4 text-[15px] font-normal outline-none focus:border-brand"
+            />
+          </label>
+        </div>
         <label className="grid gap-2 text-[14px] font-semibold text-navy">
           Organisation
           <input

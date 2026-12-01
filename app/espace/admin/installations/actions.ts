@@ -9,10 +9,12 @@ import {
   getInstallationById,
   logAudit,
   nextInternalRef,
+  managerFieldsFromAssignees,
   parseInstallationForm,
   replaceAssignments,
 } from "@/lib/installations";
 import { attachRequestToInstallation } from "@/lib/requests";
+import { parseAuditRecord } from "@/lib/audit-checklist";
 import { parseExtraFields, serializeExtraFields } from "@/lib/norms";
 import { parseSpecificationForm } from "@/lib/specification";
 import { requireAdmin } from "@/lib/session";
@@ -30,9 +32,11 @@ export async function createInstallation(formData: FormData) {
   const id = crypto.randomUUID();
   const now = new Date();
   data.internalRef = await nextInternalRef();
+  const manager = await managerFieldsFromAssignees(assigneeIds);
   await db.insert(elevatorInstallation).values({
     id,
     ...data,
+    ...manager,
     extraFields: serializeExtraFields({}),
     createdAt: now,
     updatedAt: now,
@@ -63,6 +67,7 @@ export async function updateInstallation(id: string, formData: FormData) {
   revalidatePath("/espace/admin/installations");
   revalidatePath(`/espace/admin/installations/${id}`);
   revalidatePath("/espace/installations");
+  revalidatePath(`/espace/installations/${id}`);
   redirect(`/espace/admin/installations/${id}`);
 }
 
@@ -71,16 +76,15 @@ export async function saveInstallationAudit(id: string, formData: FormData) {
   const item = await getInstallationById(id);
   if (!item) return;
   const extra = parseExtraFields(item.extraFields);
-  extra.norms = formData.getAll("normIds").map(String).filter(Boolean);
-  extra.audit = {
-    date: String(formData.get("auditDate") ?? "").trim(),
-    notes: String(formData.get("auditNotes") ?? "").trim(),
-  };
+  const raw = String(formData.get("auditJson") ?? "");
+  try {
+    extra.audit = parseAuditRecord(JSON.parse(raw));
+  } catch {
+    extra.audit = parseAuditRecord(extra.audit);
+  }
   await db
     .update(elevatorInstallation)
     .set({
-      safetyInfo: emptyToNull(formData.get("safetyInfo")),
-      modernizations: emptyToNull(formData.get("modernizations")),
       extraFields: serializeExtraFields(extra),
       updatedAt: new Date(),
     })

@@ -26,21 +26,25 @@ export function DocumentSection({
   canEdit,
   title = "Documents",
   empty = "Aucun document pour le moment.",
+  description = "Plans PDF ou DWG, photos, photos 360° et vidéos 360°.",
+  lockedKind,
 }: {
   installationId: string;
   documents: DocumentItem[];
   canEdit: boolean;
   title?: string;
   empty?: string;
+  description?: string;
+  lockedKind?: string;
 }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-6">
       <h2 className="text-lg font-semibold text-navy">{title}</h2>
-      <p className="mt-1 text-[14px] text-muted">
-        Plans PDF ou DWG, photos, photos 360° et vidéos 360°.
-      </p>
+      <p className="mt-1 text-[14px] text-muted">{description}</p>
 
-      {canEdit ? <UploadForm installationId={installationId} /> : null}
+      {canEdit ? (
+        <UploadForm installationId={installationId} lockedKind={lockedKind} />
+      ) : null}
 
       {documents.length ? (
         <ul className="mt-5 grid gap-2">
@@ -86,21 +90,36 @@ export function DocumentSection({
   );
 }
 
-function UploadForm({ installationId }: { installationId: string }) {
+function UploadForm({
+  installationId,
+  lockedKind,
+}: {
+  installationId: string;
+  lockedKind?: string;
+}) {
   const [state, action, pending] = useActionState(
     uploadDocument.bind(null, installationId),
     { error: "" },
   );
 
   return (
-    <form action={action} className="mt-5 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
+    <form
+      action={action}
+      className={`mt-5 grid gap-3 ${lockedKind ? "sm:grid-cols-[1fr_auto]" : "sm:grid-cols-[1fr_180px_auto]"}`}
+    >
+      {lockedKind ? <input type="hidden" name="kind" value={lockedKind} /> : null}
       <input
         type="file"
         name="file"
         required
-        accept=".pdf,.dwg,.jpg,.jpeg,.png,.mp4,.mov,.webm,application/pdf,image/jpeg,image/png,video/mp4,video/quicktime,video/webm"
+        accept={
+          lockedKind
+            ? ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            : ".pdf,.dwg,.jpg,.jpeg,.png,.mp4,.mov,.webm,application/pdf,image/jpeg,image/png,video/mp4,video/quicktime,video/webm"
+        }
         className="h-11 w-full rounded-2xl border border-line bg-white px-3 text-[14px] file:mr-3 file:rounded-full file:border-0 file:bg-soft file:px-3 file:py-1 file:text-[13px] file:font-semibold file:text-navy"
       />
+      {lockedKind ? null : (
       <select
         name="kind"
         defaultValue="autre"
@@ -112,6 +131,7 @@ function UploadForm({ installationId }: { installationId: string }) {
           </option>
         ))}
       </select>
+      )}
       <button
         type="submit"
         disabled={pending}

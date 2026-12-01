@@ -18,6 +18,76 @@ export function isPdfPlan(item: DocumentItem) {
   );
 }
 
+export function PdfThumb({
+  src,
+  className = "",
+  fit = "cover",
+}: {
+  src: string;
+  className?: string;
+  fit?: "cover" | "contain";
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const canvas = canvasRef.current;
+    const box = boxRef.current;
+    if (!canvas || !box) return;
+    let loadingTask: ReturnType<typeof getDocument> | null = null;
+
+    async function draw() {
+      const response = await fetch(src, { credentials: "include" });
+      if (!response.ok) throw new Error("pdf");
+      const data = new Uint8Array(await response.arrayBuffer());
+      if (cancelled) return;
+      loadingTask = getDocument({ data });
+      const pdf = await loadingTask.promise;
+      if (cancelled) return;
+      const pdfPage = await pdf.getPage(1);
+      if (cancelled) return;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      const boxSize = box.getBoundingClientRect();
+      if (boxSize.width < 8 || boxSize.height < 8) return;
+      const base = pdfPage.getViewport({ scale: 1 });
+      const cssScale =
+        fit === "contain"
+          ? Math.min(boxSize.width / base.width, boxSize.height / base.height)
+          : Math.max(boxSize.width / base.width, boxSize.height / base.height);
+      const sharpness = Math.max(window.devicePixelRatio || 1, 2);
+      const viewport = pdfPage.getViewport({
+        scale: Math.max(cssScale, 0.05) * sharpness,
+      });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.width = `${viewport.width / sharpness}px`;
+      canvas.style.height = `${viewport.height / sharpness}px`;
+      await pdfPage.render({
+        canvas,
+        canvasContext: context,
+        viewport,
+      }).promise;
+    }
+
+    void draw().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      void loadingTask?.destroy().catch(() => undefined);
+    };
+  }, [src, fit]);
+
+  return (
+    <div
+      ref={boxRef}
+      className={`flex items-center justify-center overflow-hidden bg-soft ${className}`}
+    >
+      <canvas ref={canvasRef} className="max-h-full max-w-full bg-white" />
+    </div>
+  );
+}
+
 export function PlanViewer({ item }: { item: DocumentItem }) {
   const pdf = isPdfPlan(item);
 

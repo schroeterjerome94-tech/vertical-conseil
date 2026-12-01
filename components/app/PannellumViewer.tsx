@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Viewer = { destroy: () => void };
 
@@ -44,8 +44,10 @@ export function PannellumViewer({
   title?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
+    if (!started) return;
     const container = ref.current;
     if (!container) return;
     let viewer: Viewer | null = null;
@@ -57,6 +59,7 @@ export function PannellumViewer({
         viewer = window.pannellum.viewer(container, {
           type: "equirectangular",
           panorama,
+          preview: panorama,
           autoLoad: true,
           autoRotate: 0,
           mouseZoom: true,
@@ -92,7 +95,27 @@ export function PannellumViewer({
       viewer?.destroy();
       container.replaceChildren();
     };
-  }, [panorama, title]);
+  }, [started, panorama, title]);
+
+  if (!started) {
+    return (
+      <button
+        type="button"
+        onClick={() => setStarted(true)}
+        className="relative h-full w-full cursor-pointer overflow-hidden"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={panorama}
+          alt={title ?? "Photo 360°"}
+          className="h-full w-full object-cover"
+        />
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-3 pt-10 text-left text-[13px] font-semibold text-white">
+          Cliquez pour regarder autour
+        </span>
+      </button>
+    );
+  }
 
   return <div ref={ref} className="h-full w-full" />;
 }
